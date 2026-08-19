@@ -19,9 +19,8 @@ import {
   Box,
   SimpleGrid,
   ThemeIcon,
-  Tabs,
 } from '@mantine/core'
-import { IconCheck, IconX, IconCalendar, IconUsers, IconTrash, IconChartBar } from '@tabler/icons-react'
+import { IconCheck, IconX, IconCalendar, IconUsers, IconTrash } from '@tabler/icons-react'
 import AttendanceReport from './AttendanceReport'
 import Sidebar from './Sidebar'
 import Header from './Header'
@@ -249,39 +248,6 @@ function App() {
         }}
       >
         <Container size="xl" py="xl">
-          {/* Page Header */}
-          <Paper shadow="sm" radius="lg" p="xl" mb="xl" style={{ background: '#fff' }}>
-            <Group gap="md">
-              <ThemeIcon size="xl" variant="gradient" gradient={{ from: 'blue', to: 'purple' }}>
-                <IconUsers size={28} />
-              </ThemeIcon>
-              <div>
-                <Title order={2}>Student Attendance System</Title>
-                <Text c="dimmed">Mark and manage daily student attendance</Text>
-              </div>
-            </Group>
-          </Paper>
-
-          {/* Navigation Tabs */}
-          <Paper shadow="sm" radius="lg" p="md" mb="xl" style={{ background: '#fff' }}>
-            <Tabs value={activeTab} onChange={setActiveTab} variant="pills" color="blue">
-              <Tabs.List grow>
-                <Tabs.Tab 
-                  value="mark" 
-                  leftSection={<IconCheck size={18} />}
-                >
-                  Mark Attendance
-                </Tabs.Tab>
-                <Tabs.Tab 
-                  value="report" 
-                  leftSection={<IconChartBar size={18} />}
-                >
-                  View Report
-                </Tabs.Tab>
-              </Tabs.List>
-            </Tabs>
-          </Paper>
-
           {/* Mark Attendance Tab */}
           {activeTab === 'mark' && (
             <>
