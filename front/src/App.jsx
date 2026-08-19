@@ -3,7 +3,6 @@ import {
   AppShell,
   Container,
   Paper,
-  Title,
   Text,
   TextInput,
   Select,
@@ -38,17 +37,13 @@ function App() {
   const [existingAttendance, setExistingAttendance] = useState([])
   const [sidebarOpened, setSidebarOpened] = useState(true)
 
-  // Fetch students on mount
   useEffect(() => {
     fetchStudents()
     fetchExistingDates()
   }, [])
 
-  // Fetch attendance when date changes
   useEffect(() => {
-    if (selectedDate) {
-      fetchAttendanceForDate(selectedDate)
-    }
+    if (selectedDate) fetchAttendanceForDate(selectedDate)
   }, [selectedDate])
 
   const fetchStudents = async () => {
@@ -56,14 +51,10 @@ function App() {
       const res = await fetch(`${API_BASE}/students`)
       const data = await res.json()
       setStudents(data)
-      // Initialize attendance state - all present by default
-      const initialAttendance = {}
-      data.forEach(student => {
-        initialAttendance[student.id] = true
-      })
-      setAttendance(initialAttendance)
+      const initial = {}
+      data.forEach(s => { initial[s.id] = true })
+      setAttendance(initial)
     } catch (error) {
-      console.error('Error fetching students:', error)
       showMessage('Failed to fetch students', 'error')
     }
   }
@@ -73,9 +64,7 @@ function App() {
       const res = await fetch(`${API_BASE}/attendance`)
       const data = await res.json()
       setExistingDates(data.map(d => d.date))
-    } catch (error) {
-      console.error('Error fetching dates:', error)
-    }
+    } catch (error) {}
   }
 
   const fetchAttendanceForDate = async (date) => {
@@ -84,27 +73,17 @@ function App() {
       const res = await fetch(`${API_BASE}/attendance/${date}`)
       const data = await res.json()
       setExistingAttendance(data)
-      
-      // Update attendance state with existing records
       if (data.length > 0) {
-        const attendanceState = {}
-        data.forEach(record => {
-          attendanceState[record.student_id] = record.status === 'present'
-        })
-        setAttendance(attendanceState)
+        const state = {}
+        data.forEach(r => { state[r.student_id] = r.status === 'present' })
+        setAttendance(state)
       } else {
-        // Reset to all present if no records for this date
-        const initialAttendance = {}
-        students.forEach(student => {
-          initialAttendance[student.id] = true
-        })
-        setAttendance(initialAttendance)
+        const initial = {}
+        students.forEach(s => { initial[s.id] = true })
+        setAttendance(initial)
       }
-    } catch (error) {
-      console.error('Error fetching attendance:', error)
-    } finally {
-      setLoading(false)
-    }
+    } catch (error) {}
+    setLoading(false)
   }
 
   const showMessage = (text, type) => {
@@ -112,212 +91,169 @@ function App() {
     setTimeout(() => setMessage(null), 3000)
   }
 
-  const handleCheckboxChange = (studentId) => {
-    setAttendance(prev => ({
-      ...prev,
-      [studentId]: !prev[studentId]
-    }))
+  const handleCheckboxChange = (id) => {
+    setAttendance(prev => ({ ...prev, [id]: !prev[id] }))
   }
 
   const handleCheckAll = () => {
-    const allCurrentlyChecked = students.length > 0 && Object.values(attendance).every(v => v)
-    const newValue = !allCurrentlyChecked
+    const allChecked = students.length > 0 && Object.values(attendance).every(v => v)
+    const val = !allChecked
     const updated = {}
-    students.forEach(student => {
-      updated[student.id] = newValue
-    })
+    students.forEach(s => { updated[s.id] = val })
     setAttendance(updated)
   }
 
   const handleSubmit = async () => {
     setLoading(true)
     try {
-      const attendanceArray = Object.entries(attendance).map(([studentId, isPresent]) => ({
-        student_id: parseInt(studentId),
-        status: isPresent ? 'present' : 'absent'
+      const arr = Object.entries(attendance).map(([id, present]) => ({
+        student_id: parseInt(id),
+        status: present ? 'present' : 'absent',
       }))
-
       const res = await fetch(`${API_BASE}/attendance`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          date: selectedDate,
-          attendance: attendanceArray
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: selectedDate, attendance: arr }),
       })
-
       if (res.ok) {
-        showMessage('Attendance saved successfully!', 'success')
+        showMessage('Attendance saved!', 'success')
         fetchExistingDates()
         fetchAttendanceForDate(selectedDate)
       } else {
-        showMessage('Failed to save attendance', 'error')
+        showMessage('Failed to save', 'error')
       }
     } catch (error) {
-      console.error('Error saving attendance:', error)
-      showMessage('Failed to save attendance', 'error')
-    } finally {
-      setLoading(false)
+      showMessage('Failed to save', 'error')
     }
+    setLoading(false)
   }
 
   const handleDeleteAttendance = async () => {
-    if (!confirm('Are you sure you want to delete attendance for this date?')) {
-      return
-    }
-
+    if (!confirm('Delete attendance for this date?')) return
     setLoading(true)
     try {
-      const res = await fetch(`${API_BASE}/attendance/${selectedDate}`, {
-        method: 'DELETE',
-      })
-
+      const res = await fetch(`${API_BASE}/attendance/${selectedDate}`, { method: 'DELETE' })
       if (res.ok) {
-        showMessage('Attendance deleted successfully!', 'success')
+        showMessage('Deleted!', 'success')
         setExistingAttendance([])
-        const initialAttendance = {}
-        students.forEach(student => {
-          initialAttendance[student.id] = true
-        })
-        setAttendance(initialAttendance)
+        const initial = {}
+        students.forEach(s => { initial[s.id] = true })
+        setAttendance(initial)
         fetchExistingDates()
       } else {
-        showMessage('Failed to delete attendance', 'error')
+        showMessage('Failed to delete', 'error')
       }
     } catch (error) {
-      console.error('Error deleting attendance:', error)
-      showMessage('Failed to delete attendance', 'error')
-    } finally {
-      setLoading(false)
+      showMessage('Failed to delete', 'error')
     }
+    setLoading(false)
   }
 
-  // Generate date options for the last 30 days
   const generateDateOptions = () => {
     const dates = []
     const today = new Date()
-    
     for (let i = 0; i < 30; i++) {
-      const date = new Date(today)
-      date.setDate(today.getDate() - i)
-      dates.push(date.toISOString().split('T')[0])
+      const d = new Date(today)
+      d.setDate(today.getDate() - i)
+      dates.push(d.toISOString().split('T')[0])
     }
-    
     return dates
   }
 
   const hasExistingAttendance = existingAttendance.length > 0
-
-  // Count present/absent
   const presentCount = Object.values(attendance).filter(v => v).length
   const absentCount = students.length - presentCount
   const allChecked = students.length > 0 && presentCount === students.length
 
-  // Get initials from name
-  const getInitials = (name) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase()
-  }
-
-  // Get color based on initials
+  const getInitials = (name) => name.split(' ').map(n => n[0]).join('').toUpperCase()
   const getColor = (name) => {
     const colors = ['blue', 'green', 'yellow', 'red', 'purple', 'cyan', 'pink', 'orange']
-    const index = name.charCodeAt(0) % colors.length
-    return colors[index]
+    return colors[name.charCodeAt(0) % colors.length]
   }
 
   return (
     <AppShell
-      layout={{ navbar: { width: 260, breakpoint: 'md' } }}
+      layout={{ navbar: { width: 220, breakpoint: 'md' } }}
       navbar={{
-        width: 260,
+        width: 220,
         breakpoint: 'md',
         collapsed: { mobile: !sidebarOpened, desktop: !sidebarOpened },
       }}
-      header={{ height: 60 }}
-      padding="md"
+      header={{ height: 44 }}
+      padding="xs"
     >
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
-      
       <Header onToggleSidebar={() => setSidebarOpened(o => !o)} />
 
-      <AppShell.Main
-        style={{
-          backgroundColor: '#f8f9fa',
-        }}
-      >
-        <Container size="xl" py="xl">
-          {/* Mark Attendance Tab */}
+      <AppShell.Main style={{ backgroundColor: '#f5f6f8' }}>
+        <Container size="xl" py="sm" px="xs">
           {activeTab === 'mark' && (
             <>
               {message && (
                 <Alert
                   color={message.type === 'success' ? 'green' : 'red'}
-                  title={message.type === 'success' ? 'Success' : 'Error'}
-                  mb="md"
-                  icon={message.type === 'success' ? <IconCheck size={16} /> : <IconX size={16} />}
+                  mb="xs"
+                  icon={message.type === 'success' ? <IconCheck size={12} /> : <IconX size={12} />}
+                  p="xs"
+                  style={{ fontSize: 13 }}
                 >
                   {message.text}
                 </Alert>
               )}
 
-              <Paper shadow="sm" radius="lg" p="xl" mb="xl" style={{ background: '#fff' }}>
-                <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+              {/* Controls Row */}
+              <Paper shadow="xs" radius="sm" p="sm" mb="sm" style={{ background: '#fff' }}>
+                <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="xs">
                   <TextInput
-                    label="Select Date"
+                    label="Date"
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    leftSection={<IconCalendar size={18} />}
+                    leftSection={<IconCalendar size={14} />}
                     max={new Date().toISOString().split('T')[0]}
+                    size="xs"
                   />
-                  
                   <Select
                     label="Quick Select"
                     data={generateDateOptions().map(date => ({
                       value: date,
-                      label: new Date(date + 'T00:00:00').toLocaleDateString('en-US', { 
-                        weekday: 'short', 
-                        year: 'numeric', 
-                        month: 'short', 
-                        day: 'numeric' 
-                      }) + (existingDates.includes(date) ? ' ✓' : '')
+                      label: new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+                        weekday: 'short', month: 'short', day: 'numeric',
+                      }) + (existingDates.includes(date) ? ' ✓' : ''),
                     }))}
                     value={selectedDate}
-                    onChange={(value) => value && setSelectedDate(value)}
+                    onChange={(v) => v && setSelectedDate(v)}
+                    size="xs"
                   />
-
                   <Box>
-                    <Text size="sm" fw={500} mb={4}>Summary</Text>
-                    <Group gap="sm">
-                      <Badge color="green" variant="light" size="lg">
-                        <IconCheck size={14} /> {presentCount} Present
+                    <Text size="xs" fw={500} mb={2}>Summary</Text>
+                    <Group gap={4}>
+                      <Badge color="green" variant="light" size="sm">
+                        {presentCount} Present
                       </Badge>
-                      <Badge color="red" variant="light" size="lg">
-                        <IconX size={14} /> {absentCount} Absent
+                      <Badge color="red" variant="light" size="sm">
+                        {absentCount} Absent
                       </Badge>
                     </Group>
                   </Box>
-
-                  <Group gap="sm" align="flex-end">
+                  <Group gap="xs" align="flex-end">
                     <Button
                       variant="gradient"
                       gradient={{ from: 'blue', to: 'purple' }}
                       onClick={handleSubmit}
                       loading={loading}
-                      size="md"
+                      size="xs"
                     >
-                      {hasExistingAttendance ? 'Update Attendance' : 'Submit Attendance'}
+                      {hasExistingAttendance ? 'Update' : 'Submit'}
                     </Button>
-
                     {hasExistingAttendance && (
                       <Button
                         color="red"
                         variant="light"
                         onClick={handleDeleteAttendance}
                         loading={loading}
-                        leftSection={<IconTrash size={16} />}
+                        leftSection={<IconTrash size={12} />}
+                        size="xs"
                       >
                         Delete
                       </Button>
@@ -326,77 +262,54 @@ function App() {
                 </SimpleGrid>
               </Paper>
 
-              <Paper shadow="sm" radius="lg" p="xl" style={{ background: '#fff' }}>
-                <Title order={4} mb="md">
-                  {hasExistingAttendance ? 'Update Attendance' : 'Mark Attendance'} - {selectedDate}
-                  {hasExistingAttendance && (
-                    <Text component="span" size="sm" c="dimmed" ml="sm">
-                      (Existing records found - will update)
-                    </Text>
-                  )}
-                </Title>
-                
-                {loading ? (
-                  <Group justify="center" py="xl">
-                    <Loader size="lg" />
-                  </Group>
-                ) : students.length === 0 ? (
-                  <Stack align="center" py="xl">
-                    <Title order={5}>No Students Found</Title>
-                    <Text c="dimmed">Please add students to the database</Text>
-                  </Stack>
-                ) : (
-                  <Stack gap="sm">
-                    <Card padding="md" radius="md" withBorder mb="xs" style={{ background: '#f0f5ff' }}>
-                      <Group justify="space-between">
-                        <Text fw={600} size="sm">Select All Students</Text>
-                        <Checkbox
-                          checked={allChecked}
-                          onChange={handleCheckAll}
-                          label={
-                            <Badge color="blue" variant="light" size="lg">
-                              {allChecked ? 'Uncheck All' : 'Check All'}
-                            </Badge>
-                          }
-                          size="lg"
-                        />
-                      </Group>
-                    </Card>
+              {/* Student List */}
+              <Paper shadow="xs" radius="sm" p="sm" style={{ background: '#fff' }}>
+                <Group justify="space-between" mb="xs">
+                  <Text fw={600} size="xs">
+                    {hasExistingAttendance ? 'Update' : 'Mark'} — {selectedDate}
+                    {hasExistingAttendance && (
+                      <Text component="span" size="xs" c="dimmed" ml={6}>
+                        (existing records)
+                      </Text>
+                    )}
+                  </Text>
+                  <Checkbox
+                    checked={allChecked}
+                    onChange={handleCheckAll}
+                    label={<Badge color="blue" variant="light" size="xs">{allChecked ? 'Uncheck All' : 'Check All'}</Badge>}
+                    size="xs"
+                  />
+                </Group>
 
+                {loading ? (
+                  <Group justify="center" py="md"><Loader size="sm" /></Group>
+                ) : students.length === 0 ? (
+                  <Text c="dimmed" size="xs" ta="center" py="md">No students found</Text>
+                ) : (
+                  <Stack gap={4}>
                     {students.map(student => (
                       <Card
                         key={student.id}
-                        padding="md"
-                        radius="md"
+                        p="xs"
+                        radius="sm"
                         withBorder
                         style={{
-                          transition: 'transform 0.2s, box-shadow 0.2s',
+                          transition: 'background 0.15s',
                           cursor: 'pointer',
                         }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.transform = 'translateX(5px)'
-                          e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)'
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.transform = 'translateX(0)'
-                          e.currentTarget.style.boxShadow = 'none'
-                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#f8f9fa' }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = '#fff' }}
                       >
-                        <Group justify="space-between">
-                          <Group gap="md">
-                            <Avatar
-                              color={getColor(student.name)}
-                              radius="xl"
-                              size="md"
-                            >
+                        <Group justify="space-between" gap="xs">
+                          <Group gap="xs">
+                            <Avatar color={getColor(student.name)} radius="xl" size="sm">
                               {getInitials(student.name)}
                             </Avatar>
                             <div>
-                              <Text fw={600}>{student.name}</Text>
-                              <Text size="sm" c="dimmed">{student.roll_number}</Text>
+                              <Text fw={600} size="xs">{student.name}</Text>
+                              <Text size="xs" c="dimmed">{student.roll_number}</Text>
                             </div>
                           </Group>
-                          
                           <Checkbox
                             checked={attendance[student.id] || false}
                             onChange={() => handleCheckboxChange(student.id)}
@@ -404,12 +317,12 @@ function App() {
                               <Badge
                                 color={attendance[student.id] ? 'green' : 'red'}
                                 variant="light"
-                                size="lg"
+                                size="xs"
                               >
                                 {attendance[student.id] ? 'Present' : 'Absent'}
                               </Badge>
                             }
-                            size="lg"
+                            size="xs"
                           />
                         </Group>
                       </Card>
@@ -420,25 +333,17 @@ function App() {
             </>
           )}
 
-          {/* Report Tab */}
-          {activeTab === 'report' && (
-            <AttendanceReport />
-          )}
+          {activeTab === 'report' && <AttendanceReport />}
 
-          {/* Dashboard Tab (Placeholder) */}
           {activeTab === 'dashboard' && (
-            <Paper shadow="sm" radius="lg" p="xl" style={{ background: '#fff' }}>
-              <Stack align="center" py="xl">
-                <ThemeIcon size="xl" variant="light" color="blue">
-                  <IconUsers size={32} />
+            <Paper shadow="xs" radius="sm" p="md" style={{ background: '#fff' }}>
+              <Stack align="center" py="lg" gap="xs">
+                <ThemeIcon size="lg" variant="light" color="blue">
+                  <IconUsers size={20} />
                 </ThemeIcon>
-                <Title order={4}>Dashboard Overview</Title>
-                <Text c="dimmed">
-                  Welcome to the Student Attendance Management System
-                </Text>
-                <Text c="dimmed" size="sm" ta="center" maw={400}>
-                  Use the sidebar to navigate between marking attendance and viewing reports.
-                  The dashboard will show key statistics and recent activity.
+                <Text fw={600} size="sm">Dashboard Overview</Text>
+                <Text c="dimmed" size="xs" ta="center" maw={300}>
+                  Use the sidebar to navigate.
                 </Text>
               </Stack>
             </Paper>

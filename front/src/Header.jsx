@@ -8,10 +8,8 @@ import {
   Badge,
   Menu,
   Button,
-  ThemeIcon,
   Box,
   Divider,
-  useMantineTheme,
 } from '@mantine/core'
 import {
   IconSearch,
@@ -20,116 +18,102 @@ import {
   IconSettings,
   IconLogout,
   IconMenu2,
-  IconSun,
-  IconMoon,
   IconCalendar,
 } from '@tabler/icons-react'
 
 export default function Header({ onToggleSidebar }) {
-  const theme = useMantineTheme()
-
   const today = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
+    weekday: 'short',
+    month: 'short',
     day: 'numeric',
   })
 
   return (
     <AppShell.Header
-      p="md"
+      px="sm"
+      py="xs"
       style={{
         background: '#fff',
         borderBottom: '1px solid #e9ecef',
-        display: 'flex',
-        alignItems: 'center',
       }}
     >
       <Group justify="space-between" style={{ width: '100%' }} align="center">
-        {/* Left Section: Menu toggle + Search */}
-        <Group gap="md" style={{ flex: 1 }}>
+        {/* Left: Menu + Search */}
+        <Group gap="xs" style={{ flex: 1 }}>
           <ActionIcon
             variant="subtle"
             color="gray"
-            size="lg"
+            size="sm"
             onClick={onToggleSidebar}
             visibleFrom="md"
           >
-            <IconMenu2 size={20} />
+            <IconMenu2 size={16} />
           </ActionIcon>
 
           <TextInput
-            placeholder="Search students, dates..."
-            leftSection={<IconSearch size={16} />}
-            size="sm"
-            style={{ maxWidth: 320 }}
+            placeholder="Search..."
+            leftSection={<IconSearch size={14} />}
+            size="xs"
+            style={{ maxWidth: 220 }}
             variant="filled"
           />
         </Group>
 
-        {/* Center Section: Date */}
+        {/* Center: Date */}
         <Group
-          gap="sm"
+          gap={6}
           visibleFrom="lg"
           style={{
             background: '#f8f9fa',
-            padding: '6px 14px',
-            borderRadius: '8px',
+            padding: '4px 10px',
+            borderRadius: '6px',
           }}
         >
-          <IconCalendar size={16} style={{ color: '#5c7cfa' }} />
-          <Text size="sm" fw={500} c="dimmed">
+          <IconCalendar size={13} style={{ color: '#5c7cfa' }} />
+          <Text size="xs" fw={500} c="dimmed">
             {today}
           </Text>
         </Group>
 
-        {/* Right Section: Actions + User */}
-        <Group gap="sm">
-          {/* Notification Bell */}
-          <ActionIcon variant="subtle" color="gray" size="lg" pos="relative">
-            <IconBell size={20} />
+        {/* Right: Actions + User */}
+        <Group gap="xs">
+          <ActionIcon variant="subtle" color="gray" size="sm" pos="relative">
+            <IconBell size={16} />
             <Badge
               size="xs"
               color="red"
               variant="filled"
               style={{
                 position: 'absolute',
-                top: 4,
-                right: 4,
+                top: 2,
+                right: 2,
                 pointerEvents: 'none',
+                minWidth: 14,
+                height: 14,
+                fontSize: 9,
               }}
             >
               3
             </Badge>
           </ActionIcon>
 
-          <Divider />
+          <Divider orientation="vertical" />
 
-          {/* User Menu */}
-          <Menu shadow="md" width={200}>
+          <Menu shadow="md" width={180}>
             <Menu.Target>
               <Button
                 variant="subtle"
                 color="gray"
-                p={4}
-                style={{
-                  borderRadius: '12px',
-                }}
+                p={2}
+                style={{ borderRadius: '8px' }}
               >
-                <Group gap="sm">
-                  <Avatar
-                    size="md"
-                    radius="xl"
-                    color="blue"
-                  >
+                <Group gap={6}>
+                  <Avatar size="sm" radius="xl" color="blue">
                     AD
                   </Avatar>
                   <Box visibleFrom="sm">
-                    <Text size="sm" fw={600}>
+                    <Text size="xs" fw={600}>
                       Admin
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      admin@school.edu
                     </Text>
                   </Box>
                 </Group>
@@ -138,19 +122,14 @@ export default function Header({ onToggleSidebar }) {
 
             <Menu.Dropdown>
               <Menu.Label>Account</Menu.Label>
-              <Menu.Item leftSection={<IconUser size={14} />}>
+              <Menu.Item leftSection={<IconUser size={12} />}>
                 Profile
               </Menu.Item>
-              <Menu.Item leftSection={<IconSettings size={14} />}>
+              <Menu.Item leftSection={<IconSettings size={12} />}>
                 Settings
               </Menu.Item>
-
               <Menu.Divider />
-
-              <Menu.Item
-                leftSection={<IconLogout size={14} />}
-                color="red"
-              >
+              <Menu.Item leftSection={<IconLogout size={12} />} color="red">
                 Sign Out
               </Menu.Item>
             </Menu.Dropdown>
@@ -160,5 +139,3 @@ export default function Header({ onToggleSidebar }) {
     </AppShell.Header>
   )
 }
-
-
